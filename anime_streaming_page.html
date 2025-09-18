@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OtakuStream — Anime Streaming</title>
+  <meta name="description" content="A clean, responsive prototype anime streaming landing page — thumbnails, player, search and categories." />
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7c3aed; --glass: rgba(255,255,255,0.04);
+      --radius:12px; --gap:18px; --max-width:1200px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#071028);color:#e6eef8;line-height:1.4}
+    .wrap{max-width:var(--max-width);margin:32px auto;padding:24px}
+
+    header{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo .mark{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#4f46e5);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .logo h1{font-size:20px;margin:0}
+    nav{margin-left:auto;display:flex;gap:12px;align-items:center}
+    nav a{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:10px}
+    nav a.cta{background:var(--accent);color:white}
+
+    .hero{display:grid;grid-template-columns:1fr 320px;gap:18px;margin-bottom:28px}
+    .hero-card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:18px;border-radius:var(--radius);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .hero-card h2{margin:0 0 8px 0}
+    .search{display:flex;gap:10px;margin-top:12px}
+    .search input{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .search button{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:white}
+
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--glass);color:var(--muted);cursor:pointer}
+    .chip.active{background:linear-gradient(90deg,var(--accent),#5b21b6);color:white}
+
+    .listings{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .card{background:linear-gradient(180deg,var(--card),#071126);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s}
+    .card:hover{transform:translateY(-4px)}
+    .thumb{aspect-ratio:16/9;background:#081426;display:block}
+    .meta{padding:12px}
+    .meta h3{margin:0 0 6px 0;font-size:15px}
+    .meta p{margin:0;font-size:13px;color:var(--muted)}
+
+    footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* responsive */
+    @media (max-width:1000px){.hero{grid-template-columns:1fr}.listings{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:700px){.listings{grid-template-columns:repeat(2,1fr)}header{flex-direction:column;align-items:flex-start}} 
+    @media (max-width:420px){.listings{grid-template-columns:1fr}}
+
+    /* modal player */
+    .player-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.65);z-index:50;padding:20px}
+    .player-overlay.open{display:flex}
+    .player{width:100%;max-width:1000px;background:linear-gradient(180deg,#071428,#041025);border-radius:12px;padding:12px}
+    .player video{width:100%;height:auto;border-radius:8px;background:black}
+    .player .info{display:flex;justify-content:space-between;align-items:center;padding:8px 6px}
+    .close-btn{background:transparent;border:0;color:var(--muted);cursor:pointer}
+
+    /* tiny helpers */
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:12px;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <div class="mark">OS</div>
+        <div>
+          <h1>OtakuStream</h1>
+          <div class="muted" style="font-size:12px">Your friendly anime prototype</div>
+        </div>
+      </div>
+      <nav>
+        <a href="#">Browse</a>
+        <a href="#">My List</a>
+        <a href="#">Simulcasts</a>
+        <a class="cta" href="#">Sign In</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-card">
+        <h2>Discover new anime — watch the latest episodes</h2>
+        <p class="muted">Browse curated lists, play trailers, add shows to your list, and search by genre.</p>
+
+        <div class="search">
+          <input id="searchInput" placeholder="Search anime, e.g. " + '"Naruto"' + " or " + '"Spy x Family"' + "'" aria-label="Search anime">
+          <button id="searchBtn">Search</button>
+        </div>
+
+        <div class="filters" aria-label="genres">
+          <div class="chip active" data-genre="all">All</div>
+          <div class="chip" data-genre="action">Action</div>
+          <div class="chip" data-genre="romance">Romance</div>
+          <div class="chip" data-genre="comedy">Comedy</div>
+          <div class="chip" data-genre="fantasy">Fantasy</div>
+          <div class="chip" data-genre="sci-fi">Sci-Fi</div>
+        </div>
+      </div>
+
+      <aside class="hero-card" style="display:flex;flex-direction:column;gap:12px">
+        <div style="background:linear-gradient(90deg,#0b1220,rgba(255,255,255,0.02));padding:12px;border-radius:10px">
+          <div class="row"><strong>Trending Now</strong><span style="margin-left:auto" class="muted">Updated today</span></div>
+          <ol style="margin:8px 0 0 16px;color:var(--muted)">
+            <li>Crimson Valkyrie</li>
+            <li>Mecha Nights</li>
+            <li>Slice of Stars</li>
+          </ol>
+        </div>
+        <div style="padding:10px;border-radius:10px;background:var(--glass);text-align:center">
+          <small class="muted">Tip:</small>
+          <div style="font-size:13px;margin-top:6px" class="muted">Click a card to open the player — this prototype uses local sample sources.</div>
+        </div>
+      </aside>
+    </section>
+
+    <main>
+      <h2 style="margin-top:6px">Popular Episodes</h2>
+      <div id="listings" class="listings" role="list"></div>
+    </main>
+
+    <footer>
+      Prototype UI — no copyrighted content included. Built for demo & design purposes.
+    </footer>
+  </div>
+
+  <!-- player modal -->
+  <div id="playerOverlay" class="player-overlay" role="dialog" aria-modal="true">
+    <div class="player" role="document">
+      <div class="info">
+        <div>
+          <strong id="playerTitle">Episode Title</strong>
+          <div class="muted" id="playerSeries" style="font-size:13px">Series • Episode 1</div>
+        </div>
+        <div>
+          <button class="close-btn" id="closePlayer">✕ Close</button>
+        </div>
+      </div>
+      <video id="videoPlayer" controls crossorigin playsinline preload="metadata">
+        <!-- sample MP4 placeholder: replace with legal sources when integrating -->
+        <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  </div>
+
+  <script>
+    // sample dataset (placeholder thumbnails + metadata). Replace with your own API when ready.
+    const shows = [
+      {id:1,title:'Crimson Valkyrie – Ep 01',series:'Crimson Valkyrie',genre:'action',thumb:'https://picsum.photos/seed/1/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:1},
+      {id:2,title:'Mecha Nights – Ep 05',series:'Mecha Nights',genre:'sci-fi',thumb:'https://picsum.photos/seed/2/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:5},
+      {id:3,title:'Slice of Stars – Ep 12',series:'Slice of Stars',genre:'romance',thumb:'https://picsum.photos/seed/3/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:12},
+      {id:4,title:'Ninja Rambler – Ep 02',series:'Ninja Rambler',genre:'action',thumb:'https://picsum.photos/seed/4/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:2},
+      {id:5,title:'Daily Highschool – Ep 08',series:'Daily Highschool',genre:'comedy',thumb:'https://picsum.photos/seed/5/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:8},
+      {id:6,title:'Arcane Odyssey – Ep 03',series:'Arcane Odyssey',genre:'fantasy',thumb:'https://picsum.photos/seed/6/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:3},
+      {id:7,title:'Galactic Patrol – Ep 10',series:'Galactic Patrol',genre:'sci-fi',thumb:'https://picsum.photos/seed/7/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:10},
+      {id:8,title:'Romance Route – Ep 01',series:'Romance Route',genre:'romance',thumb:'https://picsum.photos/seed/8/600/338',src:'https://www.w3schools.com/html/mov_bbb.mp4',episode:1}
+    ];
+
+    const listings = document.getElementById('listings');
+    function renderList(filter='all',query=''){
+      listings.innerHTML='';
+      const q = query.trim().toLowerCase();
+      const filtered = shows.filter(s=> (filter==='all' || s.genre===filter) && (q==='' || s.title.toLowerCase().includes(q) || s.series.toLowerCase().includes(q)));
+      if(filtered.length===0){listings.innerHTML='<div style="grid-column:1/-1;color:var(--muted);padding:16px">No results found</div>';return}
+      filtered.forEach(item=>{
+        const el = document.createElement('article');
+        el.className='card';
+        el.setAttribute('role','listitem');
+        el.innerHTML = `
+          <div class="thumb" style="background-image:url(${item.thumb});background-size:cover;background-position:center"></div>
+          <div class="meta">
+            <h3>${escapeHtml(item.title)}</h3>
+            <p class="muted">${escapeHtml(item.series)} • ${item.genre} • Ep ${item.episode}</p>
+          </div>`;
+        el.addEventListener('click',()=>openPlayer(item));
+        listings.appendChild(el);
+      })
+    }
+
+    // basic helpers
+    function escapeHtml(s){return String(s).replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+
+    // player controls
+    const overlay = document.getElementById('playerOverlay');
+    const video = document.getElementById('videoPlayer');
+    const playerTitle = document.getElementById('playerTitle');
+    const playerSeries = document.getElementById('playerSeries');
+    function openPlayer(item){
+      playerTitle.textContent = item.title;
+      playerSeries.textContent = `${item.series} • Episode ${item.episode}`;
+      // swap source safely
+      video.pause();
+      while(video.firstChild) video.removeChild(video.firstChild);
+      const src = document.createElement('source'); src.src = item.src; src.type = 'video/mp4';
+      video.appendChild(src);
+      video.load();
+      overlay.classList.add('open');
+      setTimeout(()=>video.play().catch(()=>{}),200);
+    }
+    document.getElementById('closePlayer').addEventListener('click',closePlayer);
+    overlay.addEventListener('click',(e)=>{ if(e.target===overlay) closePlayer(); })
+    function closePlayer(){ overlay.classList.remove('open'); video.pause(); }
+
+    // search + filters
+    const chips = document.querySelectorAll('.chip');
+    chips.forEach(c=>c.addEventListener('click',()=>{
+      chips.forEach(x=>x.classList.remove('active'));
+      c.classList.add('active');
+      renderList(c.dataset.genre,document.getElementById('searchInput').value);
+    }));
+    document.getElementById('searchBtn').addEventListener('click',()=>{
+      const active = document.querySelector('.chip.active').dataset.genre || 'all';
+      renderList(active,document.getElementById('searchInput').value);
+    });
+    document.getElementById('searchInput
